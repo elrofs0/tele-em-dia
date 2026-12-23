@@ -50,6 +50,7 @@ a{color:var(--azul)}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ent{display:grid;grid-template-columns:1fr 1.25fr 46px;gap:8px;align-items:center;padding:8px}
 .ent input{padding:11px 10px}.tira{background:transparent;color:var(--mudo);font-size:18px;padding:10px 0}.tira:hover{color:#B42318;background:#FDECEA}
+.mapa{display:block;margin-top:10px;padding:10px;border-radius:10px;background:#EAF0FC;color:var(--azul);font-weight:700;text-align:center;text-decoration:none}
 .rodape{text-align:center;margin-top:26px}
 @media (prefers-reduced-motion:no-preference){.novo{animation:chega 1.2s ease-out}@keyframes chega{from{box-shadow:0 0 0 4px var(--placa)}to{box-shadow:0 0 0 0 transparent}}}
 </style></head>
@@ -125,15 +126,35 @@ function telaPainel() {
     l.filter(e => !e.feita && !vistos.has(e.cod)).forEach(e => { if (!primeira) avisar(e); });
     l.forEach(e => vistos.add(e.cod)); primeira = false;
     const ab = l.filter(e => !e.feita), ok = l.filter(e => e.feita);
+    gps(ab.some(e => e.aceito && e.ent === p.ent));
     const pede = window.Notification && Notification.permission !== 'granted'
       ? '<button class="cinza" onclick="Notification.requestPermission().then(()=>location.reload())">🔔 Ativar avisos de entrega nova</button>' : '';
     c.innerHTML = `<h1>Minhas entregas</h1>${pede}` +
       (ab.map(card).join('') || '<p>Nenhuma entrega esperando. Deixe esta tela aberta: quando chegar, toca um aviso.</p>') +
       (ok.length ? `<h2 style="font-size:18px">Entregues hoje: ${ok.length}</h2>` + ok.map(card).join('') : '') +
-      '<p class="m">🔄 Atualiza sozinho a cada 20 segundos.</p>';
+      `<p class="m" id="gpsinfo">${gpsTxt}</p><p class="m">🔄 Atualiza sozinho a cada 20 segundos.</p>`;
   }).catch(erro);
   window.run = (f, ...a) => { const t = document.activeElement; if (t && t.tagName === 'BUTTON') t.textContent = 'Aguarde...';
     document.querySelectorAll('button').forEach(b => b.disabled = true); api(f, ...a).then(ver).catch(() => { alert('Não deu certo. Tente de novo.'); ver(); }); };
+  // Localização: só com entrega aceita e a tela aberta (navegador não manda GPS em segundo plano). Mantém a tela acesa.
+  let vigia = null, ultimo = 0, trava = null, gpsTxt = '';
+  const info = t => { gpsTxt = t; const g = document.getElementById('gpsinfo'); if (g) g.textContent = t; };
+  const gps = ligar => {
+    if (!p.ent || !navigator.geolocation) return;
+    if (ligar && vigia === null) {
+      vigia = navigator.geolocation.watchPosition(pos => {
+        if (Date.now() - ultimo < 30000) return; ultimo = Date.now();
+        api('local', p.ct, p.ent, pos.coords.latitude, pos.coords.longitude)
+          .then(() => info('📍 A loja está vendo sua localização (deixe esta tela aberta) · ' + new Date().toTimeString().slice(0, 5))).catch(() => {});
+      }, e => info(e.code === 1 ? '📍 Localização bloqueada: permita a localização para este site nas configurações do navegador.' : '📍 Sem sinal de GPS agora.'),
+      { enableHighAccuracy: true, maximumAge: 20000, timeout: 60000 });
+      if (navigator.wakeLock) navigator.wakeLock.request('screen').then(t => trava = t).catch(() => {});
+    } else if (!ligar && vigia !== null) {
+      navigator.geolocation.clearWatch(vigia); vigia = null; info(''); if (trava) trava.release().catch(() => {}), trava = null;
+    }
+  };
+  document.addEventListener('visibilitychange', () => { if (vigia !== null && !trava && navigator.wakeLock && document.visibilityState === 'visible')
+    navigator.wakeLock.request('screen').then(t => trava = t).catch(() => {}); });
   ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 20000);
 }
 
@@ -142,7 +163,7 @@ function telaAoVivo() {
   document.title = 'Entregas ao vivo'; document.body.classList.add('largo'); topo('aovivo', p.ct, p.loja);
   let antes = null;
   const col = (t, l, cor) => `<section class="col" style="--c:var(--${cor})"><h2>${t} <span>${l.length}</span></h2>${l.map(e => `<div class="e"><span class="cod">${esc(e.cod)}</span><b>${esc(e.cliente)}</b> · ${brl(e.taxa)}
-    <div class="m">📍 ${esc(e.end)}<br>🛵 ${(e.ent ? esc(e.ent) : 'livre: o primeiro que aceitar')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div>${e.cozinha ? `<button onclick="pronto('${esc(e.cod)}')">✅ Pronto, chamar entregador</button>` : ''}</div>`).join('') || '<p class="m">Nenhuma.</p>'}</section>`;
+    <div class="m">📍 ${esc(e.end)}<br>🛵 ${(e.ent ? esc(e.ent) : 'livre: o primeiro que aceitar')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div>${e.local && !e.feita && e.aceito ? `<a class="mapa" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.local.split(' ')[0])}">📍 Ver entregador no mapa · ${esc(e.local.split(' ')[1] || '')}</a>` : ''}${e.cozinha ? `<button onclick="pronto('${esc(e.cod)}')">✅ Pronto, chamar entregador</button>` : ''}</div>`).join('') || '<p class="m">Nenhuma.</p>'}</section>`;
   let ver = () => api('painel', p.ct, '').then(l => { pedidos = l;
     const est = e => e.feita ? 4 : e.saiu ? 3 : e.aceito ? 2 : e.cozinha ? 0 : 1, agora = l.map(e => e.cod + est(e)).join();
     if (antes !== null && agora !== antes) { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 660; o.start(); o.stop(a.currentTime + 0.3); } catch (x) {} }
