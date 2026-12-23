@@ -3,7 +3,7 @@ self.addEventListener('notificationclick', e => {
   const d = e.notification.data || {};
   e.notification.close();
   if (e.action === 'aceitar') {
-    e.waitUntil(fetch(d.api + '?f=aceitar&a=' + encodeURIComponent(JSON.stringify([d.cod, d.ct]))));
+    e.waitUntil(fetch(d.api + '?f=aceitar&a=' + encodeURIComponent(JSON.stringify([d.cod, d.ct, d.ent || '']))));
     return;
   }
   e.waitUntil(clients.matchAll({ type: 'window' }).then(cs => {
