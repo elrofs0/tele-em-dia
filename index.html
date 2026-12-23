@@ -38,8 +38,42 @@ else if (p.acerto) { // aba fica aberta na loja: atualiza sozinha a cada minuto
   ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 60000);
 }
 else if (p.resumo) api('resumo', p.ct).then(h => c.innerHTML = h).catch(erro);
+else if (p.painel) telaPainel();
 else if (p.loja) api('loja', p.loja).then(telaLoja).catch(erro);
 else c.textContent = 'Link incompleto. ' + SUPORTE;
+
+// Painel do entregador: aba aberta no celular ou no computador; olha a cada 20 s e avisa (som + notificação) quando chega entrega.
+// ponytail: só avisa com a aba aberta (no celular, com a tela ligada o navegador fica mais esperto); com o navegador fechado precisaria de push (Firebase).
+function telaPainel() {
+  document.title = 'Minhas entregas';
+  const vistos = new Set(); let primeira = true, reg = null;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => reg = r).catch(() => {});
+  const bip = () => { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880;
+    o.start(); o.stop(a.currentTime + 0.6); } catch (e) {} navigator.vibrate && navigator.vibrate([300, 150, 300]); };
+  const avisar = e => {
+    bip();
+    if (reg && window.Notification && Notification.permission === 'granted')
+      reg.showNotification('🛵 Nova entrega ' + e.cod, { body: e.end + (e.cobrar ? '\nCobrar ' + brl(e.cobrar) : ''), tag: e.cod,
+        requireInteraction: true, data: { url: location.href, cod: e.cod, ct: p.ct, api: API }, actions: [{ action: 'aceitar', title: '👍 Aceitar' }] });
+  };
+  const card = e => `<div class="e"${e.feita ? ' style="opacity:.6"' : ''}><b>${esc(e.cod)}</b>${e.loja ? ' · ' + esc(e.loja) : ''} · ${brl(e.taxa)}
+    <div>📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.end)}">${esc(e.end)}</a><br>🙋 ${esc(e.cliente)}</div>
+    <div>${e.cobrar ? '💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : '✅ Já está pago'}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}</div>
+    <div class="m">${e.h}</div>${e.botao}</div>`;
+  const ver = () => api('painel', p.ct, p.ent || '').then(l => {
+    l.filter(e => !e.feita && !vistos.has(e.cod)).forEach(e => { if (!primeira) avisar(e); });
+    l.forEach(e => vistos.add(e.cod)); primeira = false;
+    const ab = l.filter(e => !e.feita), ok = l.filter(e => e.feita);
+    const pede = window.Notification && Notification.permission !== 'granted'
+      ? '<button class="cinza" onclick="Notification.requestPermission().then(()=>location.reload())">🔔 Ativar avisos de entrega nova</button>' : '';
+    c.innerHTML = `<h1>🛵 Minhas entregas${p.ent ? ' · ' + esc(p.ent) : ''}</h1>${pede}` +
+      (ab.map(card).join('') || '<p>Nenhuma entrega esperando. Deixe esta tela aberta: quando chegar, toca um aviso.</p>') +
+      (ok.length ? `<h2 style="font-size:18px">Entregues hoje: ${ok.length}</h2>` + ok.map(card).join('') : '') +
+      '<p class="m">🔄 Atualiza sozinho a cada 20 segundos.</p>';
+  }).catch(erro);
+  window.run = (f, ...a) => { document.querySelectorAll('button').forEach(b => b.disabled = true); api(f, ...a).then(ver).catch(() => { alert('Não deu certo. Tente de novo.'); ver(); }); };
+  ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 20000);
+}
 
 function telaLoja(l) {
   document.title = 'Chamar entrega';
