@@ -94,7 +94,7 @@ function telaAoVivo() {
   document.title = 'Entregas ao vivo'; document.querySelector('.box').style.maxWidth = '1200px';
   let antes = null;
   const col = (t, l) => `<div class="col"><h2 style="font-size:17px">${t} (${l.length})</h2>${l.map(e => `<div class="e"><b>${esc(e.cod)}</b> · ${esc(e.cliente)} · ${brl(e.taxa)}
-    <div class="m">📍 ${esc(e.end)}<br>🛵 ${esc(e.ent || '-')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div>${e.cozinha ? `<button onclick="pronto('${esc(e.cod)}')">✅ Pronto, chamar entregador</button>` : ''}</div>`).join('') || '<p class="m">—</p>'}</div>`;
+    <div class="m">📍 ${esc(e.end)}<br>🛵 ${(e.ent ? esc(e.ent) : 'livre: o primeiro que aceitar')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div>${e.cozinha ? `<button onclick="pronto('${esc(e.cod)}')">✅ Pronto, chamar entregador</button>` : ''}</div>`).join('') || '<p class="m">—</p>'}</div>`;
   let ver = () => api('painel', p.ct, '').then(l => { pedidos = l;
     const est = e => e.feita ? 4 : e.saiu ? 3 : e.aceito ? 2 : e.cozinha ? 0 : 1, agora = l.map(e => e.cod + est(e)).join();
     if (antes !== null && agora !== antes) { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 660; o.start(); o.stop(a.currentTime + 0.3); } catch (x) {} }
