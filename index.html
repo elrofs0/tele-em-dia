@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Tele em Dia</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111;font-size:17px}
+.box{max-width:440px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:4px 0 14px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,textarea,select{font:inherit;width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #d1d5db;border-radius:10px;background:#fff}
+button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;background:#16a34a;color:#fff}
+#f button,.zap,.cinza{display:block;width:100%;box-sizing:border-box;margin-top:18px;padding:14px;border-radius:12px;font-size:17px;text-align:center;text-decoration:none}
+#f button{background:#2563eb}.zap{background:#22c55e;color:#fff;font-weight:700}.cinza{background:#e5e7eb!important;color:#111!important}
+.dica,.m{font-size:14px;color:#6b7280}
+.e{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+.tot{background:#eff6ff;border-radius:12px;padding:12px;margin:12px 0}a{color:#2563eb}
+</style></head>
+<body><div class="box" id="c">Carregando...</div>
+<script>
+// Telas do Tele em Dia. Os dados ficam no Apps Script (conta "E"); esta página só chama a API dele.
+const API = 'https://script.google.com/macros/s/AKfycbwVuwgBFHxjFaRfvgM245wJFgrHfCOxBldWxghoV4ijBQrqxv9TeHUB9amsc7diuTYiOg/exec';
+const SUPORTE = 'Fale com a SM Tech no WhatsApp (55) 9144-8288.';
+const c = document.getElementById('c'), p = Object.fromEntries(new URLSearchParams(location.search));
+const api = (f, ...a) => fetch(API + '?f=' + f + '&a=' + encodeURIComponent(JSON.stringify(a)))
+  .then(r => r.json()).then(j => { if (j.erro) throw new Error(j.erro); return j.r; });
+const erro = e => { c.textContent = e.message.includes('fetch') ? 'Sem internet ou sistema fora do ar. Tente de novo. ' + SUPORTE : e.message; };
+// Botões das telas (Saí, Entreguei, Marcar pago...) chamam run('função', ...).
+function run(f, ...a) {
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  api(f, ...a).then(h => c.innerHTML = h).catch(e => { alert('Não deu certo. Tente de novo.'); document.querySelectorAll('button').forEach(b => b.disabled = false); });
+}
+const esc = s => String(s).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+const brl = v => 'R$ ' + (Number(String(v).replace(',', '.')) || 0).toFixed(2).replace('.', ',');
+
+if (p.entregue) api('telaEntregue', p.entregue, p.ct).then(h => c.innerHTML = h).catch(erro);
+else if (p.acerto) { // aba fica aberta na loja: atualiza sozinha a cada minuto
+  const ver = () => api('acerto', p.dia || '', p.ct, p.loja || '', p.ent || '')
+    .then(h => c.innerHTML = h + '<p class="m">🔄 Esta tela se atualiza sozinha a cada minuto.</p>').catch(erro);
+  ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 60000);
+}
+else if (p.resumo) api('resumo', p.ct).then(h => c.innerHTML = h).catch(erro);
+else if (p.loja) api('loja', p.loja).then(telaLoja).catch(erro);
+else c.textContent = 'Link incompleto. ' + SUPORTE;
+
+function telaLoja(l) {
+  document.title = 'Chamar entrega';
+  c.innerHTML = `<h1>🛵 Chamar entrega${l.nome ? ' · ' + esc(l.nome) : ''}</h1>
+<form id="f">
+  <label>Endereço completo *</label><textarea name="endereco" rows="2" required placeholder="Rua, número, bairro, referência"></textarea>
+  <label>Nome do cliente *</label><input name="cliente" required>
+  <label>Cobrar do cliente (R$)</label><input name="cobrar" inputmode="decimal" placeholder="0 se já está pago">
+  <label>Troco para (R$)</label><input name="troco" inputmode="decimal" placeholder="deixe vazio se não precisa">
+  <label>Valor da entrega (R$)</label><input name="taxa" inputmode="decimal" value="${l.taxa}">
+  <div class="dica" id="dk">Calculado pela distância quando você preencher o endereço. Pode mudar se precisar.</div><input type="hidden" name="km">
+  ${l.ents.length > 1 ? `<label>Entregador *</label><select name="ent" required><option value="">Escolha</option>${l.ents.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}
+  <label>Observação</label><input name="obs" placeholder="ex.: entregar só para o titular">
+  <button id="b">Chamar entrega</button>
+</form>
+<p style="text-align:center;margin-top:22px"><a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Ver acerto do dia</a></p>`;
+  const f = document.getElementById('f'), b = document.getElementById('b'), dk = document.getElementById('dk');
+  f.endereco.onchange = () => {
+    dk.textContent = 'Calculando a distância...';
+    api('calcula', f.endereco.value, l.loja).then(r => {
+      if (!r) { dk.textContent = 'Não achei o endereço no mapa: confira o valor.'; return; }
+      f.taxa.value = r.taxa.toFixed(2).replace('.', ','); f.km.value = r.km;
+      dk.textContent = `${String(r.km).replace('.', ',')} km da loja · valor calculado (pode mudar)`;
+    }).catch(() => dk.textContent = 'Não consegui calcular: confira o valor.');
+  };
+  f.onsubmit = e => {
+    e.preventDefault(); b.disabled = true; b.textContent = 'Registrando...';
+    const d = Object.fromEntries(new FormData(f)); d.loja = l.loja;
+    ['cobrar', 'troco', 'taxa'].forEach(k => d[k] = d[k].replace(',', '.'));
+    api('registra', d).then(r => {
+      const cobra = Number(d.cobrar) ? `💵 Cobrar: ${brl(d.cobrar)}` + (Number(d.troco) ? ` (troco para ${brl(d.troco)})` : '') : '✅ Já está pago';
+      const txt = `🛵 *Nova entrega* · ${r.loja ? r.loja + ' · ' : ''}${r.cod}\n\n📍 ${d.endereco}\n🙋 ${d.cliente}\n${cobra}` +
+        `\n🛵 Entrega: ${brl(d.taxa)}` + (d.km ? ` (${String(d.km).replace('.', ',')} km)` : '') + (d.obs ? `\n📝 ${d.obs}` : '') +
+        `\n\nToque aqui quando sair e de novo quando entregar:\n${r.link}`;
+      // api.whatsapp.com direto: o wa.me troca os emojis por "�".
+      c.innerHTML = `<h1>✅ Entrega ${esc(r.cod)} registrada</h1><p>Agora toque no botão para avisar o entregador:</p>
+        <a class="zap" href="https://api.whatsapp.com/send?phone=${r.numero}&text=${encodeURIComponent(txt)}">Enviar no WhatsApp</a>
+        <button class="cinza" onclick="location.reload()">Chamar outra entrega</button>
+        <p style="text-align:center;margin-top:22px"><a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Ver acerto do dia</a></p>`;
+    }).catch(() => { b.disabled = false; b.textContent = 'Chamar entrega'; alert('Não deu certo. Tente de novo.'); });
+  };
+}
+</script></body></html>
