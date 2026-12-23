@@ -13,6 +13,7 @@ button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:
 .dica,.m{font-size:14px;color:#6b7280}
 .e{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
 .tot{background:#eff6ff;border-radius:12px;padding:12px;margin:12px 0}a{color:#2563eb}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.col{background:#e5e7eb55;border-radius:12px;padding:4px 10px}
 </style></head>
 <body><div class="box" id="c">Carregando...</div>
 <script>
@@ -39,6 +40,7 @@ else if (p.acerto) { // aba fica aberta na loja: atualiza sozinha a cada minuto
 }
 else if (p.resumo) api('resumo', p.ct).then(h => c.innerHTML = h).catch(erro);
 else if (p.painel) telaPainel();
+else if (p.aovivo) telaAoVivo();
 else if (p.loja) api('loja', p.loja).then(telaLoja).catch(erro);
 else c.textContent = 'Link incompleto. ' + SUPORTE;
 
@@ -71,8 +73,29 @@ function telaPainel() {
       (ok.length ? `<h2 style="font-size:18px">Entregues hoje: ${ok.length}</h2>` + ok.map(card).join('') : '') +
       '<p class="m">🔄 Atualiza sozinho a cada 20 segundos.</p>';
   }).catch(erro);
-  window.run = (f, ...a) => { document.querySelectorAll('button').forEach(b => b.disabled = true); api(f, ...a).then(ver).catch(() => { alert('Não deu certo. Tente de novo.'); ver(); }); };
+  window.run = (f, ...a) => { const t = document.activeElement; if (t && t.tagName === 'BUTTON') t.textContent = 'Aguarde...';
+    document.querySelectorAll('button').forEach(b => b.disabled = true); api(f, ...a).then(ver).catch(() => { alert('Não deu certo. Tente de novo.'); ver(); }); };
   ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 20000);
+}
+
+// Painel ao vivo da loja: todas as entregas do dia por situação, atualiza a cada 15 s e apita quando alguma muda.
+function telaAoVivo() {
+  document.title = 'Entregas ao vivo'; document.querySelector('.box').style.maxWidth = '1200px';
+  let antes = null;
+  const col = (t, l) => `<div class="col"><h2 style="font-size:17px">${t} (${l.length})</h2>${l.map(e => `<div class="e"><b>${esc(e.cod)}</b> · ${esc(e.cliente)} · ${brl(e.taxa)}
+    <div class="m">📍 ${esc(e.end)}<br>🛵 ${esc(e.ent || '-')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div></div>`).join('') || '<p class="m">—</p>'}</div>`;
+  const ver = () => api('painel', p.ct, '').then(l => {
+    const est = e => e.feita ? 4 : e.saiu ? 3 : e.aceito ? 2 : 1, agora = l.map(e => e.cod + est(e)).join();
+    if (antes !== null && agora !== antes) { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 660; o.start(); o.stop(a.currentTime + 0.3); } catch (x) {} }
+    antes = agora;
+    const feitas = l.filter(e => e.feita), total = feitas.reduce((s, e) => s + e.taxa, 0), falta = feitas.filter(e => !e.pago).reduce((s, e) => s + e.taxa, 0);
+    c.innerHTML = `<h1>📺 Entregas ao vivo</h1>
+      <div class="tot">Entregues hoje: <b>${feitas.length}</b> · Total: <b>${brl(total)}</b> · Falta pagar ao entregador: <b>${brl(falta)}</b></div>
+      <div class="cols">${col('⏳ Esperando entregador', l.filter(e => est(e) === 1))}${col('👍 Aceitas', l.filter(e => est(e) === 2))}${col('🛵 A caminho', l.filter(e => est(e) === 3))}${col('✅ Entregues hoje', feitas.reverse())}</div>
+      <p>${p.loja ? `<a href="?loja=${encodeURIComponent(p.loja)}">🛵 Chamar entrega</a> · ` : ''}<a href="?acerto=1&ct=${encodeURIComponent(p.ct)}">📋 Acerto do dia</a> · <a href="?resumo=1&ct=${encodeURIComponent(p.ct)}">Resumo do mês</a></p>
+      <p class="m">🔄 Atualiza sozinho a cada 15 segundos e apita quando uma entrega muda.</p>`;
+  }).catch(erro);
+  ver(); setInterval(ver, 15000);
 }
 
 function telaLoja(l) {
@@ -89,7 +112,7 @@ function telaLoja(l) {
   <label>Observação</label><input name="obs" placeholder="ex.: entregar só para o titular">
   <button id="b">Chamar entrega</button>
 </form>
-<p style="text-align:center;margin-top:22px"><a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Ver acerto do dia</a></p>`;
+<p style="text-align:center;margin-top:22px"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">📺 Entregas ao vivo</a> · <a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Acerto do dia</a></p>`;
   const f = document.getElementById('f'), b = document.getElementById('b'), dk = document.getElementById('dk');
   f.endereco.onchange = () => {
     dk.textContent = 'Calculando a distância...';
@@ -112,7 +135,7 @@ function telaLoja(l) {
       c.innerHTML = `<h1>✅ Entrega ${esc(r.cod)} registrada</h1><p>Agora toque no botão para avisar o entregador:</p>
         <a class="zap" href="https://api.whatsapp.com/send?phone=${r.numero}&text=${encodeURIComponent(txt)}">Enviar no WhatsApp</a>
         <button class="cinza" onclick="location.reload()">Chamar outra entrega</button>
-        <p style="text-align:center;margin-top:22px"><a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Ver acerto do dia</a></p>`;
+        <p style="text-align:center;margin-top:22px"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">📺 Entregas ao vivo</a> · <a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Acerto do dia</a></p>`;
     }).catch(() => { b.disabled = false; b.textContent = 'Chamar entrega'; alert('Não deu certo. Tente de novo.'); });
   };
 }
