@@ -1,21 +1,59 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Tele em Dia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#17212B">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111;font-size:17px}
-.box{max-width:440px;margin:0 auto;padding:18px}
-h1{font-size:22px;margin:4px 0 14px}
-label{display:block;font-weight:600;margin:12px 0 4px}
-input,textarea,select{font:inherit;width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #d1d5db;border-radius:10px;background:#fff}
-button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;background:#16a34a;color:#fff}
-#f button,.zap,.cinza{display:block;width:100%;box-sizing:border-box;margin-top:18px;padding:14px;border-radius:12px;font-size:17px;text-align:center;text-decoration:none}
-#f button{background:#2563eb}.zap{background:#22c55e;color:#fff;font-weight:700}.cinza{background:#e5e7eb!important;color:#111!important}
-.dica,.m{font-size:14px;color:#6b7280}
-.e{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
-.tot{background:#eff6ff;border-radius:12px;padding:12px;margin:12px 0}a{color:#2563eb}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.col{background:#e5e7eb55;border-radius:12px;padding:4px 10px}
+:root{--asf:#17212B;--conc:#ECEFF2;--placa:#FFC629;--papel:#fff;--linha:#D3D9E0;--mudo:#56626E;--azul:#1F5FD6;--verde:#14803C;--zap:#1A9E4B;--coz:#D9700F;--roxo:#6B45C8}
+*{box-sizing:border-box}
+body{font-family:Archivo,system-ui,sans-serif;margin:0;background:var(--conc);color:var(--asf);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.topo{background:var(--asf);color:#fff;position:relative;padding-bottom:7px}
+.topo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(-45deg,var(--placa) 0 12px,var(--asf) 12px 24px)}
+.topo .in{max-width:1280px;margin:0 auto;padding:12px 18px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+.marca{font-stretch:125%;font-weight:850;font-size:20px;letter-spacing:-.01em;color:#fff;text-decoration:none;white-space:nowrap}
+.marca i{font-style:normal;color:var(--placa)}
+.qual{color:#AEB8C2;font-size:14px;flex:1;min-width:120px}
+.abas{display:flex;gap:2px;width:100%;overflow-x:auto;scrollbar-width:none;margin-top:6px}
+.abas a{color:#C9D1D9;text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px 12px;border-bottom:4px solid transparent;white-space:nowrap}
+.abas a:hover{color:#fff}.abas a[aria-current]{color:#fff;border-bottom-color:var(--placa)}
+.box{max-width:560px;margin:0 auto;padding:22px 18px 40px}
+.largo .box{max-width:1280px}
+h1{font-stretch:112%;font-weight:800;font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:4px 0 16px}
+h2{font-stretch:108%;font-weight:750;font-size:18px;margin:22px 0 8px}
+p{margin:8px 0}
+label{display:block;font-weight:650;margin:16px 0 6px;font-size:15px}
+input,textarea,select{font:inherit;width:100%;padding:13px 14px;font-size:16px;border:2px solid var(--linha);border-radius:10px;background:var(--papel);color:var(--asf)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--asf);box-shadow:0 0 0 3px var(--placa)}
+:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font-size:16px;font-weight:700;background:var(--verde);color:#fff}
+button:disabled{opacity:.55;cursor:progress}
+#f button,.zap,.cinza,.grande{display:block;width:100%;margin-top:14px;padding:16px;border-radius:12px;font-size:17px;text-align:center;text-decoration:none;font-weight:750}
+#f #b,.grande{background:var(--asf);color:#fff;margin-top:24px}
+.zap{background:var(--zap);color:#fff}.zap::before{content:"💬 "}
+.cinza{background:var(--papel)!important;color:var(--asf)!important;border:2px solid var(--linha)!important}
+.cinza:hover{border-color:var(--asf)!important}
+.dica,.m{font-size:14px;color:var(--mudo)}
+.dica{margin-top:6px}
+.e{border:1px solid var(--linha);border-left:5px solid var(--linha);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--papel)}
+.e button{display:block;width:100%;margin-top:12px;padding:14px;font-size:17px;border-radius:10px}
+.e .m{margin-top:6px}
+.cod{display:inline-block;font-stretch:75%;font-weight:800;font-size:15px;letter-spacing:.06em;background:var(--placa);color:var(--asf);border:2px solid var(--asf);border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+.tot{background:var(--papel);border:1px solid var(--linha);border-left:5px solid var(--placa);border-radius:12px;padding:14px 16px;margin:14px 0}
+.tot b{font-stretch:110%}
+a{color:var(--azul)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.col{background:#E2E7EC;border-radius:14px;padding:6px 10px 10px;border-top:5px solid var(--c)}
+.col h2{display:flex;justify-content:space-between;align-items:center;margin:8px 2px}
+.col h2 span{background:var(--c);color:#fff;border-radius:99px;min-width:28px;text-align:center;font-size:14px;padding:2px 8px}
+.col .e{border-left-color:var(--c)}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ent{display:grid;grid-template-columns:1fr 1.25fr 46px;gap:8px;align-items:center;padding:8px}
+.ent input{padding:11px 10px}.tira{background:transparent;color:var(--mudo);font-size:18px;padding:10px 0}.tira:hover{color:#B42318;background:#FDECEA}
+.rodape{text-align:center;margin-top:26px}
+@media (prefers-reduced-motion:no-preference){.novo{animation:chega 1.2s ease-out}@keyframes chega{from{box-shadow:0 0 0 4px var(--placa)}to{box-shadow:0 0 0 0 transparent}}}
 </style></head>
-<body><div class="box" id="c">Carregando...</div>
+<body><header class="topo" id="topo"><div class="in"><a class="marca" href="#">Tele em Dia<i>.</i></a></div></header><main class="box" id="c">Carregando…</main>
 <script>
 // Telas do Tele em Dia. Os dados ficam no Apps Script (conta "E"); esta página só chama a API dele.
 const API = 'https://script.google.com/macros/s/AKfycbwVuwgBFHxjFaRfvgM245wJFgrHfCOxBldWxghoV4ijBQrqxv9TeHUB9amsc7diuTYiOg/exec';
@@ -40,16 +78,25 @@ function zap(r, e) {
   return (ns.length > 1 ? '<p>Avise os entregadores (o primeiro que aceitar leva):</p>' : '') + ns.map(n =>
     `<a class="zap" target="_blank" href="https://api.whatsapp.com/send?phone=${n.numero}&text=${encodeURIComponent(txt(r.link + (n.nome ? '&ent=' + encodeURIComponent(n.nome) : '')))}">Enviar no WhatsApp${ns.length > 1 ? ' · ' + esc(n.nome) : ''}</a>`).join('');
 }
+// Barra do topo: marca, nome da loja e abas entre as telas da loja.
+function topo(aqui, ct, loja, nome) {
+  const k = loja ? '&loja=' + encodeURIComponent(loja) : '', c0 = encodeURIComponent(ct || '');
+  const abas = ct ? [['chamar', 'Chamar', loja ? '?loja=' + encodeURIComponent(loja) : ''], ['aovivo', 'Ao vivo', '?aovivo=1&ct=' + c0 + k],
+    ['acerto', 'Acerto', '?acerto=1&ct=' + c0 + k], ['equipe', 'Entregadores', loja ? '?equipe=1' + k : '']].filter(a => a[2]) : [];
+  document.getElementById('topo').innerHTML = `<div class="in"><span class="marca">Tele em Dia<i>.</i></span><span class="qual">${esc(nome || '')}</span>` +
+    (abas.length ? `<nav class="abas">${abas.map(a => `<a href="${a[2]}"${a[0] === aqui ? ' aria-current="page"' : ''}>${a[1]}</a>`).join('')}</nav>` : '') + '</div>';
+}
 const esc = s => String(s).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
 const brl = v => 'R$ ' + (Number(String(v).replace(',', '.')) || 0).toFixed(2).replace('.', ',');
 
 if (p.entregue) api('telaEntregue', p.entregue, p.ct, p.ent || '').then(h => c.innerHTML = h).catch(erro);
 else if (p.acerto) { // aba fica aberta na loja: atualiza sozinha a cada minuto
+  topo('acerto', p.ct, p.loja); document.title = 'Acerto do dia';
   const ver = () => api('acerto', p.dia || '', p.ct, p.loja || '', p.ent || '')
     .then(h => c.innerHTML = h + '<p class="m">🔄 Esta tela se atualiza sozinha a cada minuto.</p>').catch(erro);
   ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 60000);
 }
-else if (p.resumo) api('resumo', p.ct).then(h => c.innerHTML = h).catch(erro);
+else if (p.resumo) topo('', p.ct, p.loja), api('resumo', p.ct).then(h => c.innerHTML = h).catch(erro);
 else if (p.painel) telaPainel();
 else if (p.aovivo) telaAoVivo();
 else if (p.equipe) telaEquipe();
@@ -59,7 +106,7 @@ else c.textContent = 'Link incompleto. ' + SUPORTE;
 // Painel do entregador: aba aberta no celular ou no computador; olha a cada 20 s e avisa (som + notificação) quando chega entrega.
 // ponytail: só avisa com a aba aberta (no celular, com a tela ligada o navegador fica mais esperto); com o navegador fechado precisaria de push (Firebase).
 function telaPainel() {
-  document.title = 'Minhas entregas';
+  document.title = 'Minhas entregas'; topo('', '', '', p.ent ? 'Entregador: ' + p.ent : '');
   const vistos = new Set(); let primeira = true, reg = null;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => reg = r).catch(() => {});
   const bip = () => { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880;
@@ -70,7 +117,7 @@ function telaPainel() {
       reg.showNotification('🛵 Nova entrega ' + e.cod, { body: e.end + (e.cobrar ? '\nCobrar ' + brl(e.cobrar) : ''), tag: e.cod,
         requireInteraction: true, data: { url: location.href, cod: e.cod, ct: p.ct, ent: p.ent || '', api: API }, actions: [{ action: 'aceitar', title: '👍 Aceitar' }] });
   };
-  const card = e => `<div class="e"${e.feita ? ' style="opacity:.6"' : ''}><b>${esc(e.cod)}</b>${e.loja ? ' · ' + esc(e.loja) : ''} · ${brl(e.taxa)}
+  const card = e => `<div class="e"${e.feita ? ' style="opacity:.6;border-left-color:var(--verde)"' : ` style="border-left-color:var(--${e.saiu ? 'roxo' : e.aceito ? 'azul' : 'placa'})"`}><span class="cod">${esc(e.cod)}</span><b>${brl(e.taxa)}</b>${e.loja ? ' · ' + esc(e.loja) : ''}
     <div>📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.end)}">${esc(e.end)}</a><br>🙋 ${esc(e.cliente)}</div>
     <div>${e.cobrar ? '💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : '✅ Já está pago'}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}</div>
     <div class="m">${e.h}</div>${e.botao}</div>`;
@@ -80,7 +127,7 @@ function telaPainel() {
     const ab = l.filter(e => !e.feita), ok = l.filter(e => e.feita);
     const pede = window.Notification && Notification.permission !== 'granted'
       ? '<button class="cinza" onclick="Notification.requestPermission().then(()=>location.reload())">🔔 Ativar avisos de entrega nova</button>' : '';
-    c.innerHTML = `<h1>🛵 Minhas entregas${p.ent ? ' · ' + esc(p.ent) : ''}</h1>${pede}` +
+    c.innerHTML = `<h1>Minhas entregas</h1>${pede}` +
       (ab.map(card).join('') || '<p>Nenhuma entrega esperando. Deixe esta tela aberta: quando chegar, toca um aviso.</p>') +
       (ok.length ? `<h2 style="font-size:18px">Entregues hoje: ${ok.length}</h2>` + ok.map(card).join('') : '') +
       '<p class="m">🔄 Atualiza sozinho a cada 20 segundos.</p>';
@@ -92,20 +139,19 @@ function telaPainel() {
 
 // Painel ao vivo da loja: todas as entregas do dia por situação, atualiza a cada 15 s e apita quando alguma muda.
 function telaAoVivo() {
-  document.title = 'Entregas ao vivo'; document.querySelector('.box').style.maxWidth = '1200px';
+  document.title = 'Entregas ao vivo'; document.body.classList.add('largo'); topo('aovivo', p.ct, p.loja);
   let antes = null;
-  const col = (t, l) => `<div class="col"><h2 style="font-size:17px">${t} (${l.length})</h2>${l.map(e => `<div class="e"><b>${esc(e.cod)}</b> · ${esc(e.cliente)} · ${brl(e.taxa)}
-    <div class="m">📍 ${esc(e.end)}<br>🛵 ${(e.ent ? esc(e.ent) : 'livre: o primeiro que aceitar')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div>${e.cozinha ? `<button onclick="pronto('${esc(e.cod)}')">✅ Pronto, chamar entregador</button>` : ''}</div>`).join('') || '<p class="m">—</p>'}</div>`;
+  const col = (t, l, cor) => `<section class="col" style="--c:var(--${cor})"><h2>${t} <span>${l.length}</span></h2>${l.map(e => `<div class="e"><span class="cod">${esc(e.cod)}</span><b>${esc(e.cliente)}</b> · ${brl(e.taxa)}
+    <div class="m">📍 ${esc(e.end)}<br>🛵 ${(e.ent ? esc(e.ent) : 'livre: o primeiro que aceitar')}${e.loja ? ' · ' + esc(e.loja) : ''}${e.cobrar ? '<br>💵 Cobrar ' + brl(e.cobrar) + (e.troco ? ' (troco para ' + brl(e.troco) + ')' : '') : ''}${e.obs ? '<br>📝 ' + esc(e.obs) : ''}<br>${e.h}</div>${e.cozinha ? `<button onclick="pronto('${esc(e.cod)}')">✅ Pronto, chamar entregador</button>` : ''}</div>`).join('') || '<p class="m">Nenhuma.</p>'}</section>`;
   let ver = () => api('painel', p.ct, '').then(l => { pedidos = l;
     const est = e => e.feita ? 4 : e.saiu ? 3 : e.aceito ? 2 : e.cozinha ? 0 : 1, agora = l.map(e => e.cod + est(e)).join();
     if (antes !== null && agora !== antes) { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 660; o.start(); o.stop(a.currentTime + 0.3); } catch (x) {} }
     antes = agora;
     const feitas = l.filter(e => e.feita), total = feitas.reduce((s, e) => s + e.taxa, 0), falta = feitas.filter(e => !e.pago).reduce((s, e) => s + e.taxa, 0);
-    c.innerHTML = `<h1>📺 Entregas ao vivo</h1>
-      <div class="tot">Entregues hoje: <b>${feitas.length}</b> · Total: <b>${brl(total)}</b> · Falta pagar ao entregador: <b>${brl(falta)}</b></div>
-      <div id="zap"></div><div class="cols">${col('🍳 Na cozinha', l.filter(e => est(e) === 0))}${col('⏳ Aguardando entregador', l.filter(e => est(e) === 1))}${col('👍 Aceita, indo buscar', l.filter(e => est(e) === 2))}${col('🛵 A caminho', l.filter(e => est(e) === 3))}${col('✅ Entregues hoje', feitas.reverse())}</div>
-      <p>${p.loja ? `<a href="?loja=${encodeURIComponent(p.loja)}">🛵 Chamar entrega</a> · ` : ''}<a href="?acerto=1&ct=${encodeURIComponent(p.ct)}">📋 Acerto do dia</a> · <a href="?resumo=1&ct=${encodeURIComponent(p.ct)}">Resumo do mês</a></p>
-      <p class="m">🔄 Atualiza sozinho a cada 15 segundos e apita quando uma entrega muda.</p>`;
+    c.innerHTML = `<h1>Entregas ao vivo</h1>
+      <div class="tot">Entregues hoje: <b>${feitas.length}</b> &nbsp; Total: <b>${brl(total)}</b> &nbsp; Falta pagar ao entregador: <b>${brl(falta)}</b></div>
+      <div id="zap"></div><div class="cols">${col('🍳 Na cozinha', l.filter(e => est(e) === 0), 'coz')}${col('⏳ Esperando entregador', l.filter(e => est(e) === 1), 'placa')}${col('👍 Aceita, indo buscar', l.filter(e => est(e) === 2), 'azul')}${col('🛵 A caminho', l.filter(e => est(e) === 3), 'roxo')}${col('✅ Entregues hoje', feitas.reverse(), 'verde')}</div>
+      <p class="m rodape">Atualiza sozinho a cada 15 segundos e apita quando uma entrega muda · <a href="?resumo=1&ct=${encodeURIComponent(p.ct)}${p.loja ? '&loja=' + encodeURIComponent(p.loja) : ''}">Resumo do mês</a></p>`;
   }).catch(erro);
   let pedidos = [];
   window.pronto = cod => { document.querySelectorAll('button').forEach(b => b.disabled = true);
@@ -118,21 +164,20 @@ function telaAoVivo() {
 }
 
 function telaLoja(l) {
-  document.title = 'Chamar entrega';
-  c.innerHTML = `<h1>🛵 Chamar entrega${l.nome ? ' · ' + esc(l.nome) : ''}</h1>
+  document.title = 'Chamar entrega'; topo('chamar', l.conta, l.loja, l.nome);
+  c.innerHTML = `<h1>Chamar entrega</h1>
 <form id="f">
   <label>Endereço completo *</label><textarea name="endereco" rows="2" required placeholder="Rua, número, bairro, referência"></textarea>
   <label>Nome do cliente *</label><input name="cliente" required>
-  <label>Cobrar do cliente (R$)</label><input name="cobrar" inputmode="decimal" placeholder="0 se já está pago">
-  <label>Troco para (R$)</label><input name="troco" inputmode="decimal" placeholder="deixe vazio se não precisa">
+  <div class="par"><div><label>Cobrar do cliente (R$)</label><input name="cobrar" inputmode="decimal" placeholder="0 se já está pago"></div>
+  <div><label>Troco para (R$)</label><input name="troco" inputmode="decimal" placeholder="se precisar"></div></div>
   <label>Valor da entrega (R$)</label><input name="taxa" inputmode="decimal" value="${l.taxa}">
   <div class="dica" id="dk">Calculado pela distância quando você preencher o endereço. Pode mudar se precisar.</div><input type="hidden" name="km">
   ${l.ents.length > 1 ? `<label>Quem leva</label><select name="ent"><option value="*">🔁 Rodízio (o próximo da fila)</option><option value="">Qualquer um (o primeiro que aceitar)</option>${l.ents.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}
   <label>Observação</label><input name="obs" placeholder="ex.: entregar só para o titular">
   <button id="b">🛵 Chamar entregador agora</button>
   <button id="bc" class="cinza" type="button">🍳 Só registrar (ainda na cozinha)</button>
-</form>
-<p style="text-align:center;margin-top:22px"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">📺 Entregas ao vivo</a> · <a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Acerto do dia</a> · <a href="?equipe=1&loja=${encodeURIComponent(l.loja)}">👥 Meus entregadores</a></p>`;
+</form>`;
   const f = document.getElementById('f'), b = document.getElementById('b'), dk = document.getElementById('dk'), guarda = 'quem' + l.loja;
   if (f.ent) { if (localStorage[guarda] != null && [...f.ent.options].some(o => o.value === localStorage[guarda])) f.ent.value = localStorage[guarda];
     f.ent.onchange = () => localStorage[guarda] = f.ent.value; } // lembra o jeito de chamar que a loja usa
@@ -144,7 +189,7 @@ function telaLoja(l) {
       dk.textContent = `${String(r.km).replace('.', ',')} km da loja · valor calculado (pode mudar)`;
     }).catch(() => dk.textContent = 'Não consegui calcular: confira o valor.');
   };
-  const vivo = `<p style="text-align:center;margin-top:22px"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">📺 Entregas ao vivo</a> · <a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Acerto do dia</a></p>`;
+  const vivo = `<p class="rodape"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">Ver no painel ao vivo</a></p>`;
   document.getElementById('bc').onclick = () => f.reportValidity() && envia(true);
   f.onsubmit = e => { e.preventDefault(); envia(false); };
   const envia = cozinha => {
@@ -154,8 +199,8 @@ function telaLoja(l) {
     ['cobrar', 'troco', 'taxa'].forEach(k => d[k] = d[k].replace(',', '.'));
     api('registra', d).then(r => {
       c.innerHTML = cozinha
-        ? `<h1>🍳 Pedido ${esc(r.cod)} na cozinha</h1>${d.vez && r.numeros[0] ? `<p>🔁 Vai para <b>${esc(r.numeros[0].nome)}</b> (próximo do rodízio).</p>` : ''}<p>Quando ficar pronto, toque em <b>"Pronto, chamar entregador"</b> no painel ao vivo.</p>`
-        : `<h1>✅ Entrega ${esc(r.cod)} registrada</h1>` + (d.vez && r.numeros[0] ? `<p>🔁 Vez de <b>${esc(r.numeros[0].nome)}</b></p>` : '') + zap(r, { end: d.endereco, cliente: d.cliente, cobrar: d.cobrar, troco: d.troco, taxa: d.taxa, km: d.km, obs: d.obs });
+        ? `<h1><span class="cod">${esc(r.cod)}</span>Pedido na cozinha</h1>${d.vez && r.numeros[0] ? `<p>🔁 Vai para <b>${esc(r.numeros[0].nome)}</b> (próximo do rodízio).</p>` : ''}<p>Quando ficar pronto, toque em <b>"Pronto, chamar entregador"</b> no painel ao vivo.</p>`
+        : `<h1><span class="cod">${esc(r.cod)}</span>Entrega registrada</h1>` + (d.vez && r.numeros[0] ? `<p>🔁 Vez de <b>${esc(r.numeros[0].nome)}</b></p>` : '') + zap(r, { end: d.endereco, cliente: d.cliente, cobrar: d.cobrar, troco: d.troco, taxa: d.taxa, km: d.km, obs: d.obs });
       c.innerHTML += `<button class="cinza" onclick="location.reload()">Chamar outra entrega</button>` + vivo;
     }).catch(() => { b.disabled = false; b.textContent = '🛵 Chamar entregador agora'; alert('Não deu certo. Tente de novo.'); });
   };
@@ -164,15 +209,15 @@ function telaLoja(l) {
 // Cadastro de entregadores da loja: nome + WhatsApp. Depois de salvar, manda a cada um o link do painel dele.
 function telaEquipe() {
   document.title = 'Meus entregadores';
-  const linha = (e = {}) => `<div class="e"><input placeholder="Nome" value="${esc(e.nome || '')}" maxlength="30">
-    <input placeholder="WhatsApp com DDD" inputmode="tel" value="${esc(e.numero ? e.numero.replace(/^55/, '') : '')}" style="margin-top:6px">
-    <button type="button" class="cinza" style="margin-top:6px;padding:8px" onclick="this.parentNode.remove()">Tirar</button></div>`;
-  api('equipe', p.loja).then(q => {
+  const linha = (e = {}) => `<div class="e ent"><input placeholder="Nome" aria-label="Nome" value="${esc(e.nome || '')}" maxlength="30">
+    <input placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD" inputmode="tel" value="${esc(e.numero ? e.numero.replace(/^55/, '') : '')}">
+    <button type="button" class="tira" aria-label="Tirar da lista" title="Tirar da lista" onclick="this.parentNode.remove()">✕</button></div>`;
+  api('equipe', p.loja).then(q => { topo('equipe', q.conta, p.loja, q.nome);
     const painel = e => `${location.origin}${location.pathname}?painel=1&ct=${q.conta}&ent=${encodeURIComponent(e.nome)}`;
-    c.innerHTML = `<h1>👥 Meus entregadores</h1><p class="m">Nome e WhatsApp de cada um. Com mais de um, na hora de chamar você escolhe: rodízio, o primeiro que aceitar ou um entregador da lista.</p>
+    c.innerHTML = `<h1>Entregadores</h1><p class="m">Nome e WhatsApp de cada um. Com mais de um, na hora de chamar você escolhe: rodízio, o primeiro que aceitar ou um entregador da lista.</p>
       <div id="ls">${(q.ents.length ? q.ents : [{}]).map(linha).join('')}</div>
-      <button type="button" class="cinza" id="mais">➕ Adicionar entregador</button><button style="display:block;width:100%;margin-top:12px;padding:14px" id="sv">💾 Salvar</button>
-      <div id="ok"></div><p style="text-align:center;margin-top:22px"><a href="?loja=${encodeURIComponent(p.loja)}">🛵 Chamar entrega</a></p>`;
+      <button type="button" class="cinza" id="mais">➕ Adicionar entregador</button><button class="grande" id="sv">Salvar entregadores</button>
+      <div id="ok"></div>`;
     document.getElementById('mais').onclick = () => document.getElementById('ls').insertAdjacentHTML('beforeend', linha());
     const sv = document.getElementById('sv');
     sv.onclick = () => {
@@ -180,11 +225,11 @@ function telaEquipe() {
         .filter(x => x.nome.trim() || x.numero.trim());
       sv.disabled = true; sv.textContent = 'Salvando...';
       api('salvarEquipe', p.loja, lista).then(ents => {
-        sv.disabled = false; sv.textContent = '💾 Salvar';
+        sv.disabled = false; sv.textContent = 'Salvar entregadores';
         document.getElementById('ok').innerHTML = `<div class="tot"><b>✅ Salvo.</b> Mande a cada entregador o link do painel dele (se mudou o nome, mande de novo):` +
           ents.map(e => `<a class="zap" target="_blank" href="https://api.whatsapp.com/send?phone=${e.numero}&text=${encodeURIComponent(`Olá ${e.nome}! Este é o seu painel de entregas${q.nome ? ' da ' + q.nome : ''}. Deixe aberto no celular: as entregas novas aparecem aqui, com os botões de aceitar, saí e entreguei.
 ${painel(e)}`)}">Enviar link · ${esc(e.nome)}</a>`).join('') + '</div>';
-      }).catch(e => { sv.disabled = false; sv.textContent = '💾 Salvar'; alert(e.message.includes('fetch') ? 'Não deu certo. Tente de novo.' : e.message); });
+      }).catch(e => { sv.disabled = false; sv.textContent = 'Salvar entregadores'; alert(e.message.includes('fetch') ? 'Não deu certo. Tente de novo.' : e.message); });
     };
   }).catch(erro);
 }
