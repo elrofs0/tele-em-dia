@@ -52,6 +52,7 @@ else if (p.acerto) { // aba fica aberta na loja: atualiza sozinha a cada minuto
 else if (p.resumo) api('resumo', p.ct).then(h => c.innerHTML = h).catch(erro);
 else if (p.painel) telaPainel();
 else if (p.aovivo) telaAoVivo();
+else if (p.equipe) telaEquipe();
 else if (p.loja) api('loja', p.loja).then(telaLoja).catch(erro);
 else c.textContent = 'Link incompleto. ' + SUPORTE;
 
@@ -126,13 +127,15 @@ function telaLoja(l) {
   <label>Troco para (R$)</label><input name="troco" inputmode="decimal" placeholder="deixe vazio se não precisa">
   <label>Valor da entrega (R$)</label><input name="taxa" inputmode="decimal" value="${l.taxa}">
   <div class="dica" id="dk">Calculado pela distância quando você preencher o endereço. Pode mudar se precisar.</div><input type="hidden" name="km">
-  ${l.ents.length > 1 ? `<label>Entregador</label><select name="ent"><option value="">Qualquer um (o primeiro que aceitar)</option>${l.ents.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}
+  ${l.ents.length > 1 ? `<label>Quem leva</label><select name="ent"><option value="*">🔁 Rodízio (o próximo da fila)</option><option value="">Qualquer um (o primeiro que aceitar)</option>${l.ents.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}
   <label>Observação</label><input name="obs" placeholder="ex.: entregar só para o titular">
   <button id="b">🛵 Chamar entregador agora</button>
   <button id="bc" class="cinza" type="button">🍳 Só registrar (ainda na cozinha)</button>
 </form>
-<p style="text-align:center;margin-top:22px"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">📺 Entregas ao vivo</a> · <a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Acerto do dia</a></p>`;
-  const f = document.getElementById('f'), b = document.getElementById('b'), dk = document.getElementById('dk');
+<p style="text-align:center;margin-top:22px"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">📺 Entregas ao vivo</a> · <a href="?acerto=1&ct=${encodeURIComponent(l.conta)}">📋 Acerto do dia</a> · <a href="?equipe=1&loja=${encodeURIComponent(l.loja)}">👥 Meus entregadores</a></p>`;
+  const f = document.getElementById('f'), b = document.getElementById('b'), dk = document.getElementById('dk'), guarda = 'quem' + l.loja;
+  if (f.ent) { if (localStorage[guarda] != null && [...f.ent.options].some(o => o.value === localStorage[guarda])) f.ent.value = localStorage[guarda];
+    f.ent.onchange = () => localStorage[guarda] = f.ent.value; } // lembra o jeito de chamar que a loja usa
   f.endereco.onchange = () => {
     dk.textContent = 'Calculando a distância...';
     api('calcula', f.endereco.value, l.loja).then(r => {
@@ -147,13 +150,42 @@ function telaLoja(l) {
   const envia = cozinha => {
     b.disabled = true; b.textContent = 'Registrando...';
     const d = Object.fromEntries(new FormData(f)); d.loja = l.loja; if (cozinha) d.cozinha = 1;
+    if (d.ent === '*') { d.vez = 1; d.ent = ''; }
     ['cobrar', 'troco', 'taxa'].forEach(k => d[k] = d[k].replace(',', '.'));
     api('registra', d).then(r => {
       c.innerHTML = cozinha
-        ? `<h1>🍳 Pedido ${esc(r.cod)} na cozinha</h1><p>Quando ficar pronto, toque em <b>"Pronto, chamar entregador"</b> no painel ao vivo.</p>`
-        : `<h1>✅ Entrega ${esc(r.cod)} registrada</h1>` + zap(r, { end: d.endereco, cliente: d.cliente, cobrar: d.cobrar, troco: d.troco, taxa: d.taxa, km: d.km, obs: d.obs });
+        ? `<h1>🍳 Pedido ${esc(r.cod)} na cozinha</h1>${d.vez && r.numeros[0] ? `<p>🔁 Vai para <b>${esc(r.numeros[0].nome)}</b> (próximo do rodízio).</p>` : ''}<p>Quando ficar pronto, toque em <b>"Pronto, chamar entregador"</b> no painel ao vivo.</p>`
+        : `<h1>✅ Entrega ${esc(r.cod)} registrada</h1>` + (d.vez && r.numeros[0] ? `<p>🔁 Vez de <b>${esc(r.numeros[0].nome)}</b></p>` : '') + zap(r, { end: d.endereco, cliente: d.cliente, cobrar: d.cobrar, troco: d.troco, taxa: d.taxa, km: d.km, obs: d.obs });
       c.innerHTML += `<button class="cinza" onclick="location.reload()">Chamar outra entrega</button>` + vivo;
     }).catch(() => { b.disabled = false; b.textContent = '🛵 Chamar entregador agora'; alert('Não deu certo. Tente de novo.'); });
   };
+}
+
+// Cadastro de entregadores da loja: nome + WhatsApp. Depois de salvar, manda a cada um o link do painel dele.
+function telaEquipe() {
+  document.title = 'Meus entregadores';
+  const linha = (e = {}) => `<div class="e"><input placeholder="Nome" value="${esc(e.nome || '')}" maxlength="30">
+    <input placeholder="WhatsApp com DDD" inputmode="tel" value="${esc(e.numero ? e.numero.replace(/^55/, '') : '')}" style="margin-top:6px">
+    <button type="button" class="cinza" style="margin-top:6px;padding:8px" onclick="this.parentNode.remove()">Tirar</button></div>`;
+  api('equipe', p.loja).then(q => {
+    const painel = e => `${location.origin}${location.pathname}?painel=1&ct=${q.conta}&ent=${encodeURIComponent(e.nome)}`;
+    c.innerHTML = `<h1>👥 Meus entregadores</h1><p class="m">Nome e WhatsApp de cada um. Com mais de um, na hora de chamar você escolhe: rodízio, o primeiro que aceitar ou um entregador da lista.</p>
+      <div id="ls">${(q.ents.length ? q.ents : [{}]).map(linha).join('')}</div>
+      <button type="button" class="cinza" id="mais">➕ Adicionar entregador</button><button style="display:block;width:100%;margin-top:12px;padding:14px" id="sv">💾 Salvar</button>
+      <div id="ok"></div><p style="text-align:center;margin-top:22px"><a href="?loja=${encodeURIComponent(p.loja)}">🛵 Chamar entrega</a></p>`;
+    document.getElementById('mais').onclick = () => document.getElementById('ls').insertAdjacentHTML('beforeend', linha());
+    const sv = document.getElementById('sv');
+    sv.onclick = () => {
+      const lista = [...document.querySelectorAll('#ls .e')].map(d => { const i = d.querySelectorAll('input'); return { nome: i[0].value, numero: i[1].value }; })
+        .filter(x => x.nome.trim() || x.numero.trim());
+      sv.disabled = true; sv.textContent = 'Salvando...';
+      api('salvarEquipe', p.loja, lista).then(ents => {
+        sv.disabled = false; sv.textContent = '💾 Salvar';
+        document.getElementById('ok').innerHTML = `<div class="tot"><b>✅ Salvo.</b> Mande a cada entregador o link do painel dele (se mudou o nome, mande de novo):` +
+          ents.map(e => `<a class="zap" target="_blank" href="https://api.whatsapp.com/send?phone=${e.numero}&text=${encodeURIComponent(`Olá ${e.nome}! Este é o seu painel de entregas${q.nome ? ' da ' + q.nome : ''}. Deixe aberto no celular: as entregas novas aparecem aqui, com os botões de aceitar, saí e entreguei.
+${painel(e)}`)}">Enviar link · ${esc(e.nome)}</a>`).join('') + '</div>';
+      }).catch(e => { sv.disabled = false; sv.textContent = '💾 Salvar'; alert(e.message.includes('fetch') ? 'Não deu certo. Tente de novo.' : e.message); });
+    };
+  }).catch(erro);
 }
 </script></body></html>
