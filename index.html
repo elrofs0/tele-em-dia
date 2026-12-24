@@ -204,9 +204,28 @@ function telaAoVivo() {
   ver(); setInterval(() => document.querySelector('button:disabled') || ver(), 15000);
 }
 
+// Lê a mensagem de pedido do cardápio (cardapio/index.html). Volta null se não for um pedido completo.
+function lePedido(t) {
+  const ls = t.replace(/\*/g, '').split('\n').map(x => x.trim()), pega = k => (ls.find(x => x.startsWith(k + ':')) || '').slice(k.length + 1).trim();
+  const total = pega('Total').replace(/[^\d,]/g, ''), cliente = pega('Nome'), endereco = pega('Entregar em'), pag = pega('Pagamento');
+  if (!total || !cliente || !pag) return null;
+  if (ls.includes('Retirar no local')) return { retirada: true };
+  if (!endereco) return null;
+  const itens = [];
+  ls.slice(0, ls.findIndex(x => x.startsWith('Subtotal:'))).forEach(x => {
+    const i = x.match(/^(\d+x .+): R\$/); if (i) itens.push(i[1]);
+    else if (x.startsWith('Obs.:') && itens.length) itens[itens.length - 1] += ' (' + x.slice(5).trim() + ')';
+  });
+  return { endereco, cliente, pag, total, cobrar: pag === 'Pix' ? '0' : total, troco: pag === 'Dinheiro' ? pega('Troco para').replace(/[^\d,.]/g, '') : '',
+    obs: (pag === 'Cartão' ? 'Levar maquininha. ' : '') + itens.join('; ') };
+}
+
 function telaLoja(l) {
   document.title = 'Chamar entrega'; topo('chamar', l.conta, l.loja, l.nome);
   c.innerHTML = `<h1>Chamar entrega</h1>
+<details class="tot"><summary><b>📋 Colar pedido do cardápio</b></summary>
+  <p class="m">No WhatsApp, copie a mensagem do pedido e cole aqui. Os campos se preenchem sozinhos.</p>
+  <textarea id="cola" rows="3" aria-label="Pedido do cardápio" placeholder="Cole o pedido aqui"></textarea><p class="m" id="colainfo" role="status"></p></details>
 <form id="f">
   <label>Endereço completo *</label><textarea name="endereco" rows="2" required placeholder="Rua, número, bairro, referência"></textarea>
   <label>Nome do cliente *</label><input name="cliente" required>
@@ -229,6 +248,15 @@ function telaLoja(l) {
       f.taxa.value = r.taxa.toFixed(2).replace('.', ','); f.km.value = r.km;
       dk.textContent = `${String(r.km).replace('.', ',')} km da loja · valor calculado (pode mudar)`;
     }).catch(() => dk.textContent = 'Não consegui calcular: confira o valor.');
+  };
+  const cola = document.getElementById('cola'), colainfo = document.getElementById('colainfo');
+  cola.oninput = () => {
+    const d = lePedido(cola.value);
+    if (!d) { colainfo.textContent = cola.value.trim() ? '⚠️ Não reconheci o pedido. Copie a mensagem inteira do cardápio.' : ''; return; }
+    if (d.retirada) { colainfo.textContent = '🏪 Este pedido é para retirar no local: não precisa de entregador.'; return; }
+    ['endereco', 'cliente', 'cobrar', 'troco', 'obs'].forEach(k => f[k].value = d[k]);
+    colainfo.textContent = d.pag === 'Pix' ? '✅ Preenchido. Pagamento no Pix: confira se já caiu. Se não caiu, coloque ' + d.total + ' em "Cobrar do cliente".' : '✅ Preenchido. Confira antes de chamar.';
+    f.endereco.onchange();
   };
   const vivo = `<p class="rodape"><a href="?aovivo=1&ct=${encodeURIComponent(l.conta)}&loja=${encodeURIComponent(l.loja)}">Ver no painel ao vivo</a></p>`;
   document.getElementById('bc').onclick = () => f.reportValidity() && envia(true);
