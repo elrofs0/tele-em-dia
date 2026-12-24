@@ -134,7 +134,7 @@ const CARDAPIO = [
   <div id="linhas"></div>
   <form id="f" novalidate>
     <label>Seu nome<input name="nome" autocomplete="name"></label>
-    <label>Como quer receber<select name="modo"><option value="entrega">Entrega</option><option value="retirada">Retirar no local</option></select></label>
+    <label>Como quer receber<select name="modo"><option value="local">Vou esperar aqui</option><option value="entrega">Entrega</option><option value="retirada">Retirar no local</option></select></label>
     <label id="lend">Endereço completo<textarea name="end" rows="2" autocomplete="street-address"></textarea></label>
     <label>Pagamento<select name="pag"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label>
     <label id="ltroco" hidden>Troco para quanto?<input name="troco" inputmode="decimal" placeholder="Deixe vazio se não precisar"></label>
@@ -151,11 +151,16 @@ const CARDAPIO = [
   <a class="main" id="acomp">Acompanhar pedido</a>
   <p class="opcoes"><a class="x" id="denovo" target="_blank">Abrir o WhatsApp de novo</a><button class="x" id="novo">Fazer outro pedido</button></p>
 </dialog>
+<script src="dados.js"></script>
 <script>if(LOJA.mascote)document.write('<script src="mascote.js"><\/script>')</script>
 <script>
 const $=i=>document.getElementById(i), br=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const todos=CARDAPIO.flatMap(c=>c.itens), botoes=[], cart=new Map(), f=$("f");
+// ?local=1 é o link do QR code na van ou no balcão; ?balcao=1 é a loja anotando o pedido de quem está na frente
+const onde=new URLSearchParams(location.search), balcao=onde.has("balcao"), aqui=balcao||onde.has("local");
+f.modo.querySelector('[value="local"]').textContent=balcao?"Cliente espera aqui":"Vou esperar aqui";
+if(aqui){f.modo.value="local";LOJA.frase=balcao?"Anote o pedido do cliente e mande para a fila.":"Peça por aqui e acompanhe a fila no seu celular."}else f.modo.querySelector('[value="local"]').remove();
 document.title=LOJA.nome+" | Cardápio"; $("nome").textContent=LOJA.nome; $("frase").textContent=LOJA.frase; $("demo").hidden=!LOJA.demonstracao;
 const pula=e=>{e.classList.remove("pulo");void e.offsetWidth;e.classList.add("pulo")};
 CARDAPIO.forEach((c,i)=>{
@@ -184,16 +189,16 @@ f.oninput=()=>$("err").textContent="";
 f.onchange=()=>{$("lend").hidden=f.modo.value!=="entrega";$("ltroco").hidden=f.pag.value!=="Dinheiro";total()};
 $("abrir").onclick=()=>$("dlg").showModal();$("fechar").onclick=()=>$("dlg").close();
 const um=t=>t.trim().replace(/\s+/g," "); // uma linha só: o Tele em Dia lê linha por linha
-let link=""; // cada pedido ganha um código sorteado, que não dá para adivinhar
+let idPedido="",link=""; // cada pedido ganha um código sorteado, que não dá para adivinhar
 function novoLink(){const k=[...crypto.getRandomValues(new Uint8Array(9))].map(b=>b.toString(36).padStart(2,"0")).join("");
-  link=LOJA.acompanhar?new URL("pedido.html?"+(LOJA.acompanhar==="demo"?"demo=1":"p="+k),location.href).href:""}
+  link=LOJA.acompanhar?new URL("pedido.html?"+(LOJA.acompanhar==="demo"?"demo=1&":"")+"p="+(idPedido=k),location.href).href:""}
 novoLink();
 $("novo").onclick=()=>{cart.clear();f.reset();f.onchange();novoLink();tela();mascote?.vazio();$("ok").close()};
 function mensagem(){
   const m=[`*Novo pedido: ${LOJA.nome}*`,""];
   cart.forEach((x,i)=>{m.push(`${x.q}x ${todos[i].nome}: ${br(todos[i].preco*x.q)}`);if(x.obs.trim())m.push(`   Obs.: ${x.obs.trim()}`)});
   m.push("",`Subtotal: ${br(sub())}`);if(taxa())m.push(`Entrega: ${br(taxa())}`);
-  m.push(`*Total: ${br(sub()+taxa())}*`,"",`Nome: ${um(f.nome.value)}`,f.modo.value==="entrega"?`Entregar em: ${um(f.end.value)}`:"Retirar no local",`Pagamento: ${f.pag.value}`);
+  m.push(`*Total: ${br(sub()+taxa())}*`,"",`Nome: ${um(f.nome.value)}`,f.modo.value==="entrega"?`Entregar em: ${um(f.end.value)}`:f.modo.value==="local"?"Cliente espera no local":"Retirar no local",`Pagamento: ${f.pag.value}`);
   if(f.pag.value==="Dinheiro"&&f.troco.value.trim())m.push(`Troco para: ${f.troco.value.trim()}`);
   if(link)m.push("",`Acompanhe seu pedido: ${link}`);
   return m.join("\n");
@@ -201,13 +206,17 @@ function mensagem(){
 f.onsubmit=e=>{e.preventDefault();$("err").textContent="";
   if(!f.nome.value.trim()){$("err").textContent="Escreva seu nome.";return f.nome.focus()}
   if(f.modo.value==="entrega"&&!f.end.value.trim()){$("err").textContent="Escreva o endereço de entrega.";return f.end.focus()}
+  const novo=Dados.cria({id:idPedido,loja:LOJA.nome,nome:um(f.nome.value),modo:f.modo.value,end:f.modo.value==="entrega"?um(f.end.value):"",pag:f.pag.value,
+    troco:f.pag.value==="Dinheiro"?f.troco.value.trim():"",total:sub()+taxa(),itens:[...cart].map(([i,x])=>({q:x.q,nome:todos[i].nome,obs:um(x.obs)}))});
+  if(aqui)return novo.then(p=>{location.href=balcao?"painel.html":link}); // no local, vai direto para a fila
   const u=`https://api.whatsapp.com/send?phone=${LOJA.whatsapp}&text=${encodeURIComponent(mensagem())}`;
   $("dlg").close();$("denovo").href=u;$("acomp").hidden=!link;if(link)$("acomp").href=link;$("ok").showModal();
   if(!window.open(u,"_blank"))location.href=u;
 };
 const mascote=LOJA.mascote&&typeof Mascote!=="undefined"?Mascote:null;
 if(mascote)$("okcao").innerHTML=`<svg viewBox="-62 -118 132 118"><g class="cao" data-pose="senta"><g class="pose senta">${mascote.sentado()}</g></g></svg>`;
-tela();
+if(aqui)document.querySelector("#f .main").textContent="Mandar pedido para a fila",document.querySelector("#f .hint").textContent=balcao?"O pedido entra no painel com a próxima senha.":"Você recebe uma senha e vê quantos pedidos tem na frente. O pagamento é na hora, com a loja.";
+f.onchange();tela();
 // Marca no menu a categoria que está na tela
 const olho=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll("#cats a").forEach(a=>a.classList.toggle("on",a.hash==="#"+e.target.id))}),{rootMargin:"-10% 0px -65% 0px"});
 document.querySelectorAll("#lista h2").forEach(h=>olho.observe(h));

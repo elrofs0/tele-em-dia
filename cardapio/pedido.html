@@ -17,6 +17,7 @@ body{margin:0;font:17px/1.5 Texto,system-ui,sans-serif;color:var(--texto);backgr
 header{background:var(--folha);overflow:hidden}
 .dentro{max-width:620px;margin:0 auto;padding:0 24px}
 header .dentro{padding-top:32px}
+#senha{float:right;margin:-4px 0 0 18px;font:500 84px/1 Titulo,Georgia,serif;font-variation-settings:"opsz" 24;color:var(--tomate)}
 #loja{margin:0;color:var(--mudo)}
 h1{font:500 clamp(40px,11.5vw,60px)/1 Titulo,Georgia,serif;font-variation-settings:"opsz" 24;letter-spacing:-.02em;color:var(--mata);margin:6px 0 0;min-height:2em;text-wrap:balance}
 .palco{position:relative;max-width:620px;margin:34px auto 0}
@@ -43,7 +44,7 @@ li button{all:unset;cursor:pointer}li button:focus-visible{outline:3px solid var
 </head>
 <body>
 <div id="demo" hidden>Demonstração: toque nas etapas para ver cada uma</div>
-<header><div class="dentro"><p id="loja"></p><h1 id="tit" aria-live="polite">Buscando seu pedido</h1></div>
+<header><div class="dentro"><b id="senha" hidden></b><p id="loja"></p><h1 id="tit" aria-live="polite">Buscando seu pedido</h1></div>
 <div class="palco" id="palco" aria-hidden="true"><svg viewBox="0 0 620 260"></svg><div class="balao"></div></div></header>
 <main class="dentro" style="padding:0"><ol id="passos"></ol><p id="nota" class="dentro"></p></main>
 <svg hidden aria-hidden="true"><g id="xis"><g class="camada" style="--n:0"><path d="M48 214h304c0 26-20 36-46 36H94c-26 0-46-10-46-36z" fill="#D9954B"/><path d="M48 214h304v9H48z" fill="#F3CF95"/></g>
@@ -54,7 +55,7 @@ li button{all:unset;cursor:pointer}li button:focus-visible{outline:3px solid var
 <g class="camada" style="--n:5"><path d="M36 128c16-16 30 6 48-4s30 8 48-2 32 8 50-2 32 8 50-2 32 8 50-2 32 8 48 0 28-8 36 10c-6 20-26 6-42 14s-30-8-48 0-32-8-50 0-32-8-50 0-32-8-50 0-30-6-46 0-40 6-44-12z" fill="#5E9E45"/></g>
 <g class="camada" style="--n:6"><path d="M46 122C46 58 116 30 200 30s154 28 154 92z" fill="#D9954B"/><path d="M84 88c18-26 52-38 92-41" fill="none" stroke="#F0BD7C" stroke-width="7" stroke-linecap="round"/><g fill="#F8E2B8"><ellipse cx="214" cy="54" rx="7" ry="4"/><ellipse cx="258" cy="66" rx="7" ry="4" transform="rotate(20 258 66)"/><ellipse cx="236" cy="84" rx="7" ry="4"/><ellipse cx="296" cy="90" rx="7" ry="4" transform="rotate(30 296 90)"/><ellipse cx="178" cy="76" rx="7" ry="4"/></g></g>
 </g></svg>
-<script src="mascote.js"></script>
+<script src="dados.js"></script><script src="mascote.js"></script>
 <script>
 const API="https://script.google.com/macros/s/AKfycbwVuwgBFHxjFaRfvgM245wJFgrHfCOxBldWxghoV4ijBQrqxv9TeHUB9amsc7diuTYiOg/exec";
 const $=i=>document.getElementById(i), q=new URLSearchParams(location.search), demo=q.has("demo"), cod=q.get("p");
@@ -64,6 +65,9 @@ const ETAPAS=[
   ["Saindo da loja","O entregador foi buscar seu pedido","Vou buscar a moto!"],
   ["A caminho","Seu pedido está a caminho","Segura que eu tô chegando!"],
   ["Entregue","Seu pedido chegou","Sobrou um pedacinho?"]];
+// Quem pede no local vê a fila; aqui a etapa 2 é "pode buscar"
+const NOLOCAL=[["Na fila","Você está na fila","Fica por perto!"],["Preparando","Seu lanche está na chapa","Que cheiro bom..."],["Pronto","Pronto! Pode buscar","É o nosso! Corre!"]];
+let etapas=ETAPAS;
 const cao=(pose,x,y,c="",e=1)=>`<g transform="translate(${x} ${y}) scale(${e})"><g class="cao ${c}" data-pose="${pose}">${Mascote.poses}</g></g>`;
 const xis=(x,y,e)=>`<g transform="translate(${x} ${y}) scale(${e})">${$("xis").innerHTML}</g>`;
 const moto=(x,y,e,c="")=>`<g transform="translate(${x} ${y}) scale(${e})"><g class="moto ${c}"><svg width="260" height="166" viewBox="0 0 260 166" style="width:260px;overflow:visible">${Mascote.moto.replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg></g></g>`;
@@ -77,16 +81,25 @@ $("palco").firstChild.innerHTML=
  `<g class="et e2">${chao}${xis(-20,190,.24)}${cao("em-pe",170,251,"anda",1.1)}</g>`+
  `<g class="et e3"><g class="rua">${quadra(0)}${quadra(620)}${quadra(-620)}${quadra(1240)}</g><rect x="-600" y="214" width="1820" height="60" fill="#5B6A60"/><g class="faixa"><path d="M-600 240h1900" stroke="#fff" stroke-width="4" stroke-dasharray="34 26" opacity=".8"/></g>${moto(160,54,1.12,"vai")}</g>`+
  `<g class="et e4">${chao}${xis(290,138,.44)}${cao("senta",210,251,"",1.25)}</g>`;
-let atual=-1,relogio;
+let atual=-1,relogio,simula=false;
 function mostra(n){
-  if(n===atual)return;atual=n;$("palco").dataset.e=n;$("tit").textContent=ETAPAS[n][1];
-  const b=$("palco").lastChild;b.classList.remove("on");setTimeout(()=>{b.textContent=ETAPAS[n][2];b.classList.add("on")},700);
-  $("passos").replaceChildren(...ETAPAS.map((e,i)=>{const l=document.createElement("li");l.className=i<n||n===4?"foi":i===n?"agora":"";if(i===n)l.setAttribute("aria-current","step");
-    if(demo){const t=document.createElement("button");t.textContent=e[0];t.onclick=()=>{clearInterval(relogio);mostra(i);$("passos").children[i].firstChild.focus()};l.append(t)}else l.textContent=e[0];return l}));
+  if(n===atual)return;atual=n;$("palco").dataset.e=etapas!==ETAPAS&&n===2?4:n;$("tit").textContent=etapas[n][1];
+  const b=$("palco").lastChild;b.classList.remove("on");setTimeout(()=>{b.textContent=etapas[n][2];b.classList.add("on")},700);
+  $("passos").replaceChildren(...etapas.map((e,i)=>{const l=document.createElement("li");l.className=i<n||n===etapas.length-1?"foi":i===n?"agora":"";if(i===n)l.setAttribute("aria-current","step");
+    if(simula){const t=document.createElement("button");t.textContent=e[0];t.onclick=()=>{clearInterval(relogio);mostra(i);$("passos").children[i].firstChild.focus()};l.append(t)}else l.textContent=e[0];return l}));
 }
 const falhou=t=>{$("tit").textContent="Não encontramos este pedido";$("nota").textContent=t};
-if(demo){$("demo").hidden=false;$("loja").textContent="Lanchonete Exemplo, pedido T01";$("nota").textContent="Esta página se atualiza sozinha.";mostra(0);
-  relogio=setInterval(()=>atual<4?mostra(atual+1):clearInterval(relogio),5000)}
+async function real(){ // pedido feito neste aparelho: segue o que o painel marcar
+  const p=await Dados.um(cod);if(!p)return false;
+  if(p.modo!=="entrega")etapas=p.modo==="local"?NOLOCAL:NOLOCAL.map((e,i)=>i?e:["Na fila","Seu pedido está na fila","Já avisei a loja!"]);
+  $("loja").textContent=`${p.loja}, senha ${p.n}`;$("senha").textContent=p.n;$("senha").hidden=p.modo==="entrega";
+  if(p.etapa===9){$("tit").textContent="Este pedido foi cancelado";$("palco").hidden=$("passos").hidden=true;$("nota").textContent="Fale com a loja para saber o motivo.";return true}
+  const antes=atual;mostra(Math.min(p.etapa,etapas.length-1));
+  $("nota").textContent=p.etapa===1?"Deixe esta página aberta para saber quando ficar pronto.":!p.etapa?(p.frente?`${p.frente} ${p.frente>1?"pedidos":"pedido"} na sua frente. Deixe esta página aberta.`:"Você é o próximo. Deixe esta página aberta."):p.etapa===2&&p.modo!=="entrega"?`Mostre a senha ${p.n} para retirar.`:"";
+  if(antes>=0&&antes<2&&atual===2&&navigator.vibrate)navigator.vibrate([300,120,300,120,300]);
+  return true}
+if(demo){$("demo").hidden=false;(cod?real():Promise.resolve(false)).then(ok=>{if(ok){$("demo").textContent="Demonstração: a situação muda pelo painel, neste mesmo aparelho";Dados.ouvir(real);return}simula=true;$("loja").textContent="Lanchonete Exemplo, pedido T01";$("nota").textContent="Esta página se atualiza sozinha.";mostra(0);
+  relogio=setInterval(()=>atual<4?mostra(atual+1):clearInterval(relogio),5000)})}
 else if(!cod)falhou("O link está incompleto. Abra de novo o link que está na mensagem do pedido.");
 else{ // acompanha(código) precisa existir no Apps Script e devolver só {loja, cod, etapa: 0 a 4}: nada de nome ou endereço
   const ver=()=>fetch(API+"?f=acompanha&a="+encodeURIComponent(JSON.stringify([cod]))).then(r=>r.json()).then(j=>{
