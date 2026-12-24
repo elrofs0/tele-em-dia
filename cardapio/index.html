@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cardápio</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0B1424">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--asf:#0B1424;--conc:#F2F4F7;--placa:#FFB81C;--papel:#fff;--linha:#E1E6ED;--mudo:#5D6878;--zap:#13803F;--erro:#B42318;--sombra:0 1px 2px rgba(11,20,36,.05),0 10px 28px -14px rgba(11,20,36,.18)}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Archivo,system-ui,sans-serif;color:var(--asf);background:var(--conc);padding-bottom:100px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+#demo{background:var(--placa);text-align:center;font-size:14px;font-weight:600;padding:6px 12px}
+header{background:var(--asf);color:#fff;padding:24px 0 22px;position:relative}
+header::before{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 6px,transparent 6px 12px)}
+header::after{content:"";position:absolute;bottom:-2px;left:0;width:7px;height:7px;border-radius:50%;background:var(--placa);box-shadow:0 0 0 4px rgba(255,184,28,.22)}
+@media (prefers-reduced-motion:no-preference){header::after{animation:rota 9s cubic-bezier(.45,0,.2,1) infinite alternate}@keyframes rota{to{left:calc(100% - 7px)}}}
+h1{margin:0;font-stretch:118%;font-weight:800;font-size:clamp(24px,7vw,32px);line-height:1.1;letter-spacing:-.025em}
+header p{margin:6px 0 0;color:#B4BECB}
+nav{position:sticky;top:0;background:var(--conc);border-bottom:1px solid var(--linha);z-index:2}
+nav .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+nav a{white-space:nowrap;text-decoration:none;color:var(--asf);font-weight:600;border:1px solid var(--linha);background:var(--papel);border-radius:99px;padding:9px 15px}
+h2{font-stretch:110%;font-weight:700;font-size:19px;margin:24px 0 10px;scroll-margin-top:74px}
+.item{background:var(--papel);border:1px solid var(--linha);border-radius:16px;box-shadow:var(--sombra);padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.item div{flex:1;min-width:0}
+.item h3{margin:0;font-size:17px}
+.item p{margin:4px 0 6px;color:var(--mudo);font-size:15px}
+.price{font-weight:800}
+.add{background:var(--placa);color:var(--asf);border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 18px;background:var(--conc);border-top:1px solid var(--linha);z-index:3}
+#bar[hidden]{display:none}
+.main{width:100%;max-width:604px;display:block;margin:0 auto;background:var(--asf);color:#fff;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;cursor:pointer}
+form .main{background:var(--zap)}
+button:active{transform:scale(.98)}
+dialog{border:0;border-radius:18px;padding:20px;width:min(600px,calc(100vw - 20px));max-height:92vh;color:var(--asf);background:var(--papel)}
+dialog::backdrop{background:rgba(11,20,36,.6)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h2{margin:0}
+.x{border:1.5px solid var(--linha);background:none;border-radius:12px;padding:9px 14px;font-weight:600;cursor:pointer}
+.line{border-bottom:1px solid var(--linha);padding:12px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:42px;height:42px;border:1.5px solid var(--linha);border-radius:12px;background:var(--conc);cursor:pointer;font-size:20px}
+label{display:block;margin-top:14px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;font-size:16px;border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;margin-top:5px;background:#FAFBFC;font-weight:400}
+.obs{margin-top:8px}
+.tot{font-size:19px;font-weight:800;margin:18px 0 4px}
+.err{color:var(--erro);font-weight:600;min-height:24px;margin:8px 0}
+.hint,footer{color:var(--mudo);font-size:14px}
+footer{text-align:center;padding:26px 18px}
+:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+</style>
+</head>
+<body>
+<script>
+/* ============ EDITE SOMENTE ESTA PARTE ============ */
+const LOJA = {
+  nome: "Lanchonete Exemplo",
+  frase: "Peça por aqui e envie pelo WhatsApp",
+  whatsapp: "5555991695142",        // 55 + DDD + número, só dígitos
+  taxaEntrega: 8,                   // em reais
+  demonstracao: true                // mude para false ao entregar ao cliente
+};
+const CARDAPIO = [
+  { categoria: "Xis", itens: [
+    { nome: "Xis Salada", desc: "Pão, bife, queijo, ovo, alface, tomate, milho, ervilha e maionese", preco: 25 },
+    { nome: "Xis Bacon",  desc: "Pão, bife, bacon, queijo, ovo, alface, tomate e maionese", preco: 30 },
+    { nome: "Xis Frango", desc: "Pão, frango, queijo, ovo, alface, tomate e maionese", preco: 27 }
+  ]},
+  { categoria: "Porções", itens: [
+    { nome: "Batata frita", desc: "Porção de 400 g", preco: 22 }
+  ]},
+  { categoria: "Bebidas", itens: [
+    { nome: "Refrigerante lata", desc: "350 ml. Escreva o sabor na observação", preco: 7 },
+    { nome: "Água mineral", desc: "500 ml", preco: 4 }
+  ]}
+];
+/* ============ FIM DA PARTE EDITÁVEL ============ */
+</script>
+<div id="demo" hidden>Demonstração: produtos e preços fictícios</div>
+<header><div class="wrap"><h1 id="nome"></h1><p id="frase"></p></div></header>
+<nav aria-label="Categorias"><div class="wrap" id="cats"></div></nav>
+<main class="wrap" id="lista"></main>
+<footer>Cardápio por SM Tech, feito para funcionar com o Tele em Dia</footer>
+<div id="bar" hidden><button class="main" id="abrir"></button></div>
+<dialog id="dlg" aria-labelledby="tit">
+  <div class="top"><h2 id="tit">Seu pedido</h2><button class="x" id="fechar">Voltar</button></div>
+  <div id="linhas"></div>
+  <form id="f" novalidate>
+    <label>Seu nome<input name="nome" autocomplete="name"></label>
+    <label>Como quer receber<select name="modo"><option value="entrega">Entrega</option><option value="retirada">Retirar no local</option></select></label>
+    <label id="lend">Endereço completo<textarea name="end" rows="2" autocomplete="street-address"></textarea></label>
+    <label>Pagamento<select name="pag"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label>
+    <label id="ltroco" hidden>Troco para quanto?<input name="troco" inputmode="decimal" placeholder="Deixe vazio se não precisar"></label>
+    <p class="tot" id="tot"></p>
+    <p class="err" id="err" role="alert"></p>
+    <button class="main">Enviar pedido pelo WhatsApp</button>
+    <p class="hint">O WhatsApp abre com o pedido escrito. Toque em enviar e aguarde a confirmação da loja.</p>
+  </form>
+</dialog>
+<script>
+const $=i=>document.getElementById(i), br=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const todos=CARDAPIO.flatMap(c=>c.itens), cart=new Map(), f=$("f");
+document.title=LOJA.nome+" | Cardápio"; $("nome").textContent=LOJA.nome; $("frase").textContent=LOJA.frase; $("demo").hidden=!LOJA.demonstracao;
+CARDAPIO.forEach((c,i)=>{
+  const a=el("a","",c.categoria);a.href="#c"+i;$("cats").append(a);
+  const h=el("h2","",c.categoria);h.id="c"+i;$("lista").append(h);
+  c.itens.forEach(p=>{const id=todos.indexOf(p),d=el("article","item"),t=el("div");
+    t.append(el("h3","",p.nome),el("p","",p.desc),el("span","price",br(p.preco)));
+    const b=el("button","add","Adicionar");b.setAttribute("aria-label","Adicionar "+p.nome);
+    b.onclick=()=>{muda(id,1);b.textContent="Adicionado";setTimeout(()=>b.textContent="Adicionar",900)};
+    d.append(t,b);$("lista").append(d)})
+});
+const sub=()=>[...cart].reduce((s,[i,x])=>s+todos[i].preco*x.q,0), taxa=()=>f.modo.value==="entrega"?LOJA.taxaEntrega:0;
+function muda(i,n){const x=cart.get(i)||{q:0,obs:""};x.q+=n;x.q>0?cart.set(i,x):cart.delete(i);tela()}
+function total(){$("tot").textContent=`Total: ${br(sub()+taxa())}`+(taxa()?` (com entrega de ${br(taxa())})`:"")}
+function tela(){
+  const n=[...cart.values()].reduce((s,x)=>s+x.q,0);
+  $("bar").hidden=!n;$("abrir").textContent=`Ver pedido (${n}) · ${br(sub())}`;
+  $("linhas").replaceChildren(...[...cart].map(([i,x])=>{const p=todos[i],l=el("div","line"),r=el("div","row"),q=el("div","qty"),a=el("button","","−"),b=el("button","","+"),o=el("input","obs");
+    a.setAttribute("aria-label","Tirar um "+p.nome);b.setAttribute("aria-label","Mais um "+p.nome);a.onclick=()=>muda(i,-1);b.onclick=()=>muda(i,1);
+    q.append(a,el("span","",x.q),b);r.append(el("strong","",`${p.nome} · ${br(p.preco*x.q)}`),q);
+    o.placeholder="Observação (ex.: sem tomate)";o.setAttribute("aria-label","Observação para "+p.nome);o.value=x.obs;o.oninput=()=>x.obs=o.value;l.append(r,o);return l}));
+  total(); if(!n&&$("dlg").open)$("dlg").close();
+}
+f.oninput=()=>$("err").textContent="";
+f.onchange=()=>{$("lend").hidden=f.modo.value!=="entrega";$("ltroco").hidden=f.pag.value!=="Dinheiro";total()};
+$("abrir").onclick=()=>$("dlg").showModal();$("fechar").onclick=()=>$("dlg").close();
+const um=t=>t.trim().replace(/\s+/g," "); // uma linha só: o Tele em Dia lê linha por linha
+function mensagem(){
+  const m=[`*Novo pedido: ${LOJA.nome}*`,""];
+  cart.forEach((x,i)=>{m.push(`${x.q}x ${todos[i].nome}: ${br(todos[i].preco*x.q)}`);if(x.obs.trim())m.push(`   Obs.: ${x.obs.trim()}`)});
+  m.push("",`Subtotal: ${br(sub())}`);if(taxa())m.push(`Entrega: ${br(taxa())}`);
+  m.push(`*Total: ${br(sub()+taxa())}*`,"",`Nome: ${um(f.nome.value)}`,f.modo.value==="entrega"?`Entregar em: ${um(f.end.value)}`:"Retirar no local",`Pagamento: ${f.pag.value}`);
+  if(f.pag.value==="Dinheiro"&&f.troco.value.trim())m.push(`Troco para: ${f.troco.value.trim()}`);
+  return m.join("\n");
+}
+f.onsubmit=e=>{e.preventDefault();$("err").textContent="";
+  if(!f.nome.value.trim()){$("err").textContent="Escreva seu nome.";return f.nome.focus()}
+  if(f.modo.value==="entrega"&&!f.end.value.trim()){$("err").textContent="Escreva o endereço de entrega.";return f.end.focus()}
+  const u=`https://api.whatsapp.com/send?phone=${LOJA.whatsapp}&text=${encodeURIComponent(mensagem())}`;
+  if(!window.open(u,"_blank"))location.href=u;
+};
+tela();
+</script>
+</body>
+</html>
